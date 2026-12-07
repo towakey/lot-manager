@@ -216,6 +216,24 @@
     #main.show { display: flex; }
 
     /* ============ ボード ============ */
+    #board-toolbar {
+      display: none;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    #board-toolbar.show { display: flex; }
+    #board-toolbar select {
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+    }
+    #board-toolbar .btn { padding: 4px 10px; font-size: 12px; }
     #board {
       display: flex;
       flex-wrap: wrap;
@@ -489,6 +507,17 @@
 
 <!-- ============ メイン ============ -->
 <main id="main">
+  <div id="board-toolbar">
+    <label for="card-sort-key">グループ内カード順:</label>
+    <select id="card-sort-key" onchange="onCardSortChange()">
+      <option value="original">データ順</option>
+      <option value="shipped">出荷状態</option>
+      <option value="lot" data-label-key="lot_number">LOT番号</option>
+      <option value="process" data-label-key="process">工程</option>
+      <option value="quantity" data-label-key="quantity">枚数</option>
+    </select>
+    <button type="button" class="btn btn-ghost" id="card-sort-direction" onclick="toggleCardSortDirection()" disabled>昇順</button>
+  </div>
   <div id="empty-state">
     上部のドロップダウンから機種を選択してください
   </div>
@@ -519,6 +548,9 @@ var autoScrollTimer = null;
 var draggedGroupOrder = null;
 var reportImportConfig = null;
 var groupOrder = [];
+var cardSortKey = "original";
+var cardSortDirection = "asc";
+var processOrder = [];
 
 /* =================================================================
    Polyfill
@@ -624,7 +656,14 @@ function doLogout() {
   requiredQuantities = {};
   reportImportConfig = null;
   draggedLotNumber = null;
+  processOrder = [];
+  cardSortKey = "original";
+  cardSortDirection = "asc";
 
+  document.getElementById("card-sort-key").value = "original";
+  document.getElementById("card-sort-direction").textContent = "昇順";
+  document.getElementById("card-sort-direction").disabled = true;
+  document.getElementById("board-toolbar").classList.remove("show");
   document.getElementById("login-screen").style.display = "";
   document.getElementById("app-header").classList.remove("show");
   document.getElementById("main").classList.remove("show");
@@ -784,6 +823,7 @@ function loadModelData(model) {
     }
     currentModel = model;
     columnLabels = data.column_labels || {};
+    processOrder = Array.isArray(data.process_order) ? data.process_order : [];
     allLots = [];
     originalAssignments = {};
     requiredQuantities = {};
@@ -831,6 +871,8 @@ function loadModelData(model) {
       document.getElementById("import-mode").style.display = "none";
     }
 
+    updateSortControlLabels();
+    document.getElementById("board-toolbar").classList.add("show");
     renderBoard();
     updateChangeUI();
     document.getElementById("empty-state").classList.remove("show");
@@ -840,6 +882,69 @@ function loadModelData(model) {
     hideLoading();
     showStatus("通信エラー: " + err.message, "error");
   });
+}
+
+/* =================================================================
+   カード並び替え
+   ================================================================= */
+function compareTextValues(a, b) {
+  return (a || "").localeCompare(b || "", "ja", { numeric: true, sensitivity: "base" });
+}
+
+function compareLotsForSort(a, b) {
+  var result = 0;
+  if (cardSortKey === "shipped") {
+    result = (a.shipped ? 1 : 0) - (b.shipped ? 1 : 0);
+  } else if (cardSortKey === "process") {
+    var ai = processOrder.indexOf(a.process);
+    var bi = processOrder.indexOf(b.process);
+    if (ai < 0 && bi < 0) {
+      result = compareTextValues(a.process, b.process);
+    } else {
+      result = (ai < 0 ? processOrder.length : ai) - (bi < 0 ? processOrder.length : bi);
+    }
+  } else if (cardSortKey === "quantity") {
+    var aq = parseInt(a.quantity, 10);
+    var bq = parseInt(b.quantity, 10);
+    result = (isNaN(aq) ? 0 : aq) - (isNaN(bq) ? 0 : bq);
+  } else {
+    result = compareTextValues(a.lot_number, b.lot_number);
+  }
+  if (result === 0) result = compareTextValues(a.lot_number, b.lot_number);
+  return cardSortDirection === "desc" ? -result : result;
+}
+
+function sortLotsForDisplay(lots) {
+  if (cardSortKey === "original") return lots;
+  return lots.slice().sort(compareLotsForSort);
+}
+
+function onCardSortChange() {
+  cardSortKey = document.getElementById("card-sort-key").value;
+  document.getElementById("card-sort-direction").disabled = (cardSortKey === "original");
+  renderBoard();
+}
+
+function toggleCardSortDirection() {
+  cardSortDirection = (cardSortDirection === "asc" ? "desc" : "asc");
+  document.getElementById("card-sort-direction").textContent =
+    cardSortDirection === "asc" ? "昇順" : "降順";
+  renderBoard();
+}
+
+function updateSortControlLabels() {
+  var fallbackLabels = {
+    lot_number: "LOT番号",
+    process: "工程",
+    quantity: "枚数"
+  };
+  var options = document.getElementById("card-sort-key").options;
+  for (var i = 0; i < options.length; i++) {
+    var labelKey = options[i].getAttribute("data-label-key");
+    if (labelKey) {
+      options[i].textContent = (columnLabels[labelKey] || fallbackLabels[labelKey]) + "順";
+    }
+  }
 }
 
 /* =================================================================
@@ -880,6 +985,7 @@ function renderBoard() {
    ================================================================= */
 function createGroupElement(orderNumber, lots) {
   var isUnassigned = (orderNumber === "");
+  var displayLots = sortLotsForDisplay(lots);
   var total = 0;
   var activeTotal = 0;
   var shippedTotal = 0;
@@ -963,7 +1069,7 @@ function createGroupElement(orderNumber, lots) {
   cardsContainer.className = "group-cards" + (lots.length === 0 ? " empty-hint" : "");
   cardsContainer.dataset.order = orderNumber;
 
-  lots.forEach(function(lot) {
+  displayLots.forEach(function(lot) {
     var card = createCardElement(lot);
     cardsContainer.appendChild(card);
   });
