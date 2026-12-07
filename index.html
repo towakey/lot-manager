@@ -886,12 +886,13 @@ function createGroupElement(orderNumber, lots) {
   lots.forEach(function(l) {
     var q = parseInt(l.quantity, 10);
     if (isNaN(q)) return;
-    total += q;
     if (l.shipped) {
       var shippedQty = parseInt(l.input_quantity, 10);
       if (isNaN(shippedQty) || shippedQty <= 0) shippedQty = q;
+      total += shippedQty;
       shippedTotal += shippedQty;
     } else {
+      total += q;
       activeTotal += q;
     }
   });
