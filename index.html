@@ -801,6 +801,7 @@ function loadModelData(model) {
           order_number: lot.order_number,
           original_order: lot.original_order || lot.order_number,
           shipped: lot.shipped || false,
+          input_quantity: lot.input_quantity || "",
           shipped_quantity: lot.shipped_quantity || "",
           shipped_order: lot.shipped_order || ""
         });
@@ -887,7 +888,9 @@ function createGroupElement(orderNumber, lots) {
     if (isNaN(q)) return;
     total += q;
     if (l.shipped) {
-      shippedTotal += q;
+      var shippedQty = parseInt(l.input_quantity, 10);
+      if (isNaN(shippedQty) || shippedQty <= 0) shippedQty = q;
+      shippedTotal += shippedQty;
     } else {
       activeTotal += q;
     }
