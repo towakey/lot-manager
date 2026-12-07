@@ -880,9 +880,17 @@ function renderBoard() {
 function createGroupElement(orderNumber, lots) {
   var isUnassigned = (orderNumber === "");
   var total = 0;
+  var activeTotal = 0;
+  var shippedTotal = 0;
   lots.forEach(function(l) {
     var q = parseInt(l.quantity, 10);
-    if (!isNaN(q)) total += q;
+    if (isNaN(q)) return;
+    total += q;
+    if (l.shipped) {
+      shippedTotal += q;
+    } else {
+      activeTotal += q;
+    }
   });
 
   var group = document.createElement("div");
@@ -919,7 +927,9 @@ function createGroupElement(orderNumber, lots) {
   if (!isUnassigned && typeof reqQty !== "undefined") {
     var reqSpan = document.createElement("span");
     reqSpan.className = "required-info";
-    reqSpan.textContent = "(" + (columnLabels.required_quantity || "必要数") + " " + reqQty + " / " + (columnLabels.quantity || "現在数") + " " + total + ")";
+    reqSpan.textContent = "(" + (columnLabels.required_quantity || "必要数") + " " + reqQty
+      + " / (" + (columnLabels.quantity || "現在数") + " " + activeTotal
+      + " / " + (columnLabels.shipped_quantity || "出荷数") + " " + shippedTotal + "))";
     headerLeft.appendChild(reqSpan);
   }
 
