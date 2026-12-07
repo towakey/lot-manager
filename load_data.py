@@ -383,6 +383,7 @@ def main():
         lot     = row[lot_idx]     if len(row) > lot_idx     else ""
         qty     = row[qty_idx]     if len(row) > qty_idx     else "0"
         process = row[process_idx] if len(row) > process_idx else ""
+        input_qty = row[input_qty_idx].strip() if input_qty_idx >= 0 and len(row) > input_qty_idx else ""
 
         effective_order, effective_qty, is_shipped, shipped_qty_val, shipped_order_val = (
             get_effective_values(
@@ -402,6 +403,7 @@ def main():
             "order_number":     effective_order,
             "original_order":   order,
             "shipped":          is_shipped,
+            "input_quantity":   input_qty,
             "shipped_quantity":  shipped_qty_val,
             "shipped_order":    shipped_order_val,
         })
