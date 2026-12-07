@@ -17,6 +17,19 @@
     "shipped_order_number": "出荷時注文番号",
     "shipped_quantity": "出荷時個数"
   },
+  "process_order": [
+    "A002",
+    "A024",
+    "A038",
+    "A051",
+    "A100",
+    "B100",
+    "B150",
+    "B200",
+    "B300",
+    "C100",
+    "C200"
+  ],
   "required_quantity_file": {
     "csv_file_path": "sample_required.csv",
     "read_encoding": "utf-8",

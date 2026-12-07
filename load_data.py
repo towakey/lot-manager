@@ -440,10 +440,15 @@ def main():
     # レポート取込設定（顧客別。未設定顧客は default、旧形式はそのまま参照）
     report_import_col = get_report_column_mapping(setting, customer)
 
+    process_order = setting.get("process_order", [])
+    if not isinstance(process_order, list):
+        process_order = []
+
     resp = {
         "success": True,
         "model":   model,
         "groups":  result_groups,
+        "process_order": process_order,
         "column_labels": {
             "customer":             customer_header,
             "model":                model_header,
