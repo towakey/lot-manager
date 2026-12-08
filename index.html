@@ -837,7 +837,7 @@ function loadModelData(model) {
 
     // グループ順序の初期化（並び替え後も保持）
     var orderSet = {};
-    allLots.forEach(function(lot){ orderSet[lot.order_number] = true; });
+    data.groups.forEach(function(g){ orderSet[g.order_number] = true; });
     groupOrder = Object.keys(orderSet).sort(function(a, b) {
       if (a === "" && b !== "") return 1;
       if (a !== "" && b === "") return -1;

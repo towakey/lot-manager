@@ -408,6 +408,10 @@ def main():
             "shipped_order":    shipped_order_val,
         })
 
+    for (req_model, req_order) in required_map.keys():
+        if req_model == model and req_order and req_order not in groups:
+            groups[req_order] = []
+
     req_file_cfg = setting.get("required_quantity_file", {})
 
     result_groups = []
