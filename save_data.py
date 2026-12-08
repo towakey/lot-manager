@@ -20,6 +20,8 @@ import sys
 import shutil
 from datetime import datetime
 
+from session_auth import validate_session
+
 SCRIPT_DIR   = os.path.dirname(os.path.abspath(__file__))
 SETTING_PATH = os.path.join(SCRIPT_DIR, "setting.json")
 LOG_PATH     = os.path.join(SCRIPT_DIR, "log.csv")
@@ -111,6 +113,10 @@ def main():
             break
     if matched_user is None:
         send_json({"success": False, "error": "ユーザーが存在しません"})
+        return
+
+    if not validate_session(username, data.get("session_token", "")):
+        send_json({"success": False, "error": "ログインセッションが無効です"})
         return
 
     if not model:

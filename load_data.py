@@ -17,6 +17,8 @@ import os
 import sys
 from datetime import datetime
 
+from session_auth import validate_session
+
 if sys.version_info[0] >= 3:
     from urllib.parse import parse_qs
 else:
@@ -176,6 +178,16 @@ def main():
             break
     if matched_user is None:
         send_json({"success": False, "error": "ユーザーが存在しません"})
+        return
+
+    session_token = ""
+    for cookie_part in os.environ.get("HTTP_COOKIE", "").split(";"):
+        cookie_name, sep, cookie_value = cookie_part.strip().partition("=")
+        if sep and cookie_name == "lot_manager_session":
+            session_token = cookie_value
+            break
+    if not validate_session(username, session_token):
+        send_json({"success": False, "error": "ログインセッションが無効です"})
         return
 
     csv_path = data_file.get("csv_file_path", "")
