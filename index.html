@@ -612,6 +612,7 @@ function doLogin() {
       return;
     }
     currentUser = data;
+    document.cookie = "lot_manager_session=" + encodeURIComponent(data.session_token || "") + "; path=/; SameSite=Strict";
     sessionStorage.setItem("lotManagerUser", JSON.stringify(data));
     document.getElementById("input-password").value = "";
     document.getElementById("login-screen").style.display = "none";
@@ -639,6 +640,7 @@ function doLogout() {
     if (!confirm("未保存の変更があります。ログアウトしてもよいですか？")) return;
   }
   currentUser = null;
+  document.cookie = "lot_manager_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
   sessionStorage.removeItem("lotManagerUser");
   currentCustomer = "";
   currentModel = null;
@@ -837,7 +839,7 @@ function loadModelData(model) {
 
     // グループ順序の初期化（並び替え後も保持）
     var orderSet = {};
-    allLots.forEach(function(lot){ orderSet[lot.order_number] = true; });
+    data.groups.forEach(function(g){ orderSet[g.order_number] = true; });
     groupOrder = Object.keys(orderSet).sort(function(a, b) {
       if (a === "" && b !== "") return 1;
       if (a !== "" && b === "") return -1;
@@ -1358,6 +1360,7 @@ function saveChanges() {
     headers: { "Content-Type": "application/json; charset=utf-8" },
     body: JSON.stringify({
       username: currentUser.username,
+      session_token: currentUser.session_token || "",
       model: currentModel,
       changes: changes
     })
@@ -1486,6 +1489,7 @@ function importReportAll(text) {
     headers: { "Content-Type": "application/json; charset=utf-8" },
     body: JSON.stringify({
       username: currentUser.username,
+      session_token: currentUser.session_token || "",
       customer: currentCustomer,
       report_csv: text
     })
