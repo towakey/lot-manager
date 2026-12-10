@@ -207,6 +207,9 @@ def main():
                 if row_shipped and matched_user.get("username") != "admin":
                     send_json({"success": False, "error": "出荷済みロットの変更は管理者のみ実行できます"})
                     return
+                if row_shipped and change_info["new_order"] == "":
+                    send_json({"success": False, "error": "出荷済みロットは未設定にできません"})
+                    return
                 if row_shipped:
                     if shipped_order_idx < 0:
                         continue

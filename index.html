@@ -1287,6 +1287,10 @@ function moveCard(lotNumber, targetOrder) {
   }
   if (!lot) return;
   if (lot.order_number === targetOrder) return;
+  if (lot.shipped && targetOrder === "") {
+    showStatus("出荷済みロットは未設定にできません", "error");
+    return;
+  }
 
   lot.order_number = targetOrder;
   renderBoard();
