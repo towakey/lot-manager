@@ -211,10 +211,9 @@ def main():
                     send_json({"success": False, "error": "出荷済みロットは未設定にできません"})
                     return
                 if row_shipped:
-                    if shipped_order_idx < 0:
-                        continue
-                    if len(row) <= shipped_order_idx:
-                        continue
+                    if shipped_order_idx < 0 or len(row) <= shipped_order_idx:
+                        send_json({"success": False, "error": "出荷時注文番号列がないため出荷済みロットを変更できません"})
+                        return
                     target_idx = shipped_order_idx
                     field_name = shipped_order_header
                 else:
