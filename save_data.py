@@ -189,9 +189,8 @@ def main():
     for c in changes:
         lot_num   = c.get("lot_number", "")
         new_order = c.get("new_order_number", "")
-        is_shipped = c.get("shipped", False)
         if lot_num:
-            change_map[lot_num] = {"new_order": new_order, "shipped": is_shipped}
+            change_map[lot_num] = {"new_order": new_order}
 
     history_entries = []
     max_idx = max(model_idx, order_idx, lot_idx)
@@ -199,11 +198,22 @@ def main():
         if len(row) > max_idx:
             if row[model_idx] == model and row[lot_idx] in change_map:
                 change_info = change_map[row[lot_idx]]
-                if change_info["shipped"]:
-                    if shipped_order_idx < 0:
-                        continue
-                    if len(row) <= shipped_order_idx:
-                        continue
+                row_shipped = False
+                if shipped_qty_idx >= 0 and len(row) > shipped_qty_idx:
+                    try:
+                        row_shipped = int(row[shipped_qty_idx]) > 0
+                    except (ValueError, TypeError):
+                        pass
+                if row_shipped and matched_user.get("username") != "admin":
+                    send_json({"success": False, "error": "出荷済みロットの変更は管理者のみ実行できます"})
+                    return
+                if row_shipped and change_info["new_order"] == "":
+                    send_json({"success": False, "error": "出荷済みロットは未設定にできません"})
+                    return
+                if row_shipped:
+                    if shipped_order_idx < 0 or len(row) <= shipped_order_idx:
+                        send_json({"success": False, "error": "出荷時注文番号列がないため出荷済みロットを変更できません"})
+                        return
                     target_idx = shipped_order_idx
                     field_name = shipped_order_header
                 else:

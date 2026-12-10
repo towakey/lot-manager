@@ -1158,10 +1158,11 @@ function createCardElement(lot) {
   card.className = "lot-card";
   card.dataset.lot = lot.lot_number;
 
+  var canDrag = !lot.shipped || (currentUser && currentUser.username === "admin");
   if (lot.shipped) {
     card.classList.add("shipped");
-    card.draggable = false;
-    card.style.cursor = "default";
+    card.draggable = canDrag;
+    if (!canDrag) card.style.cursor = "default";
   } else {
     card.draggable = true;
   }
@@ -1215,7 +1216,7 @@ function createCardElement(lot) {
       + ", " + (columnLabels.shipped_quantity || "出荷時個数") + ": " + lot.shipped_quantity + ")";
   }
 
-  if (!lot.shipped) {
+  if (canDrag) {
     card.addEventListener("dragstart", function(e) {
       draggedLotNumber = lot.lot_number;
       e.dataTransfer.setData("text/plain", lot.lot_number);
@@ -1286,6 +1287,10 @@ function moveCard(lotNumber, targetOrder) {
   }
   if (!lot) return;
   if (lot.order_number === targetOrder) return;
+  if (lot.shipped && targetOrder === "") {
+    showStatus("出荷済みロットは未設定にできません", "error");
+    return;
+  }
 
   lot.order_number = targetOrder;
   renderBoard();
@@ -1302,8 +1307,7 @@ function getChanges() {
     if (orig !== lot.order_number) {
       changes.push({
         lot_number: lot.lot_number,
-        new_order_number: lot.order_number,
-        shipped: lot.shipped
+        new_order_number: lot.order_number
       });
     }
   });
